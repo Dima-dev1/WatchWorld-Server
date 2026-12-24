@@ -75,7 +75,9 @@
   <body>
     <div class="admin-nav">
       <a href="/">Home</a>
+      <% if (canManage) { %>
       <a href="/admin/products/create">Add Product</a>
+      <% } %>
       <a href="/admin/orders">Orders</a>
     </div>
     <table border="1">
@@ -109,6 +111,7 @@
             <% } %>
           </td>
           <td>
+            <% if (canManage) { %>
             <a href="/admin/products/<%= product.id %>/edit" class="btn-edit"
               >Edit</a
             >
@@ -129,6 +132,9 @@
                 Delete
               </button>
             </form>
+            <% } else { %>
+            View only
+            <% } %>
           </td>
         </tr>
         <% }) %>

@@ -224,7 +224,7 @@
         <a href="/products">Catalog</a>
         <a href="/#reviews">Reviews</a>
         <a href="/#contact">Contact Us</a>
-        <% if (user && user.role === "superadmin") { %>
+        <% if (canSeeAdmin) { %>
         <a class="dashboard" href="/admin">Dashboard</a>
         <% } %>
       </div>
@@ -292,17 +292,17 @@
 
           html += `
             <div class="cart-item">
-              <img src="${product.image}">
+              <img src="${escapeHtml(product.image)}" alt="">
               <h3>
                 <a href="/products/${product.id}">
-                  ${product.title}
+                  ${escapeHtml(product.title)}
                 </a>
               </h3>
               <div>Price = £${product.price}</div>
               <button onclick="updateCartQuantity(${product.id}, ${product.quantity - 1})">-</button>
               <div>Quantity = ${product.quantity}</div>
               <button onclick="updateCartQuantity(${product.id}, ${product.quantity + 1})">+</button>
-              <div>Total = £${productTotal}</div>
+              <div>Total = £${productTotal.toFixed(2)}</div>
               <button class="remove" onclick="removeItem(${product.id})">REMOVE</button>
             </div>
           `;
@@ -311,7 +311,7 @@
         html += `
           <div class="cart-total">
             <div class="cart-items">Items (${cart.reduce((t, i) => t + i.quantity, 0)})</div>
-            <div class="cart-sum">Total = £${total}</div>
+            <div class="cart-sum">Total = £${total.toFixed(2)}</div>
             <button class="cart-clear-btn" onclick="clearCart()">clear</button>
             <a class="cart-checkout-btn" href="/checkout">Checkout</a>
           </div>

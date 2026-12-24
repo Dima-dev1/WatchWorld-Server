@@ -1,145 +1,92 @@
 import express from "express";
-import * as Product from "../models/product.model.js";
-import * as Orders from "../models/order.model.js";
 import upload from "../config/multer.js";
-import { isSuperAdmin } from "../middleware/auth.middleware.js";
+import { canManage, canViewAdmin } from "../middleware/auth.middleware.js";
+import * as Orders from "../models/order.model.js";
+import * as Product from "../models/product.model.js";
 
 const router = express.Router();
 
-router.use(isSuperAdmin);
+router.use(canViewAdmin);
 
-router.get("/admin", async (req, res) => {
-  try {
-    const products = await Product.getAll();
-    res.render("admin/dashboard", { products });
-  } catch (err) {
-    console.error(err);
-    res.render("admin/dashboard", {
-      products: [],
-      error: "Failed to load products",
-    });
-  }
+/* Products */
+
+router.get("/", async (req, res) => {
+  res.render("admin/dashboard", { products: await Product.getAll() });
 });
 
-router.get("/admin/products/create", async (req, res) => {
+/** The product fields of a form, or null when the title or price is wrong. */
+function readProduct({ title, description, characteristics, price }) {
+  const product = {
+    title: String(title ?? "").trim(),
+    description: String(description ?? "").trim(),
+    characteristics: String(characteristics ?? "").trim(),
+    price: Number(price),
+  };
+  return product.title && Number.isFinite(product.price) && product.price > 0 ? product : null;
+}
+
+const imageOf = (req) => (req.file ? `/uploads/products/${req.file.filename}` : null);
+const WRONG = "Enter a title and a price above 0. Images can be AVIF, JPEG, PNG or WebP, up to 3 MB.";
+
+router.get("/products/create", canManage, (req, res) => {
   res.render("admin/product-form", { product: null, error: null });
 });
 
-router.get("/admin/products/:id/edit", async (req, res) => {
-  try {
-    const product = await Product.getById(req.params.id);
-    if (!product) return res.redirect("/admin");
-    console.log(product);
-    res.render("admin/product-form", { product, error: null });
-  } catch (err) {
-    console.error(err);
-    res.redirect("/admin");
+router.post("/products/create", canManage, upload.single("image"), async (req, res) => {
+  const product = readProduct(req.body);
+  if (!product) {
+    return res.status(400).render("admin/product-form", { product: null, error: WRONG });
   }
+  await Product.create({ ...product, image: imageOf(req) });
+  res.redirect("/admin");
 });
 
-router.post(
-  "/admin/products/create",
-  upload.single("image"),
-  async (req, res) => {
-    const { title, description, characteristics, price } = req.body;
-    let image = null;
-    if (req.file) image = "/uploads/products/" + req.file.filename;
-
-    try {
-      await Product.create({
-        title,
-        description,
-        characteristics,
-        price,
-        image,
-      });
-      res.redirect("/admin");
-    } catch (err) {
-      console.error(err);
-
-      res.render("admin/product-form", {
-        product: null,
-        error: "Something went wrong while creating the product",
-      });
-    }
-  },
-);
-
-router.post(
-  "/admin/products/:id/edit",
-  upload.single("image"),
-  async (req, res) => {
-    const { title, description, characteristics, price } = req.body;
-    try {
-      const existingProduct = await Product.getById(req.params.id);
-      if (!existingProduct) return res.redirect("/admin");
-
-      let image = existingProduct.image;
-      if (req.file) image = "/uploads/products/" + req.file.filename;
-
-      await Product.update(req.params.id, {
-        title,
-        description,
-        characteristics,
-        price,
-        image,
-      });
-
-      res.redirect("/admin");
-    } catch (err) {
-      console.error(err);
-
-      const existingProduct = await Product.getById(req.params.id);
-      res.render("admin/product-form", {
-        product: existingProduct || null,
-        error: "Something went wrong while updating the product",
-      });
-    }
-  },
-);
-
-router.post("/admin/products/:id/delete", async (req, res) => {
-  try {
-    await Product.remove(req.params.id);
-    res.redirect("/admin");
-  } catch (err) {
-    console.error(err);
-
-    res.render("admin/product-form", {
-      product: null,
-      error: "Something went wrong while deleting the product",
-    });
-  }
+router.get("/products/:id/edit", canManage, async (req, res) => {
+  const product = await Product.getById(req.params.id);
+  if (!product) return res.redirect("/admin");
+  res.render("admin/product-form", { product, error: null });
 });
 
-router.get("/admin/orders", async (req, res) => {
-  try {
-    const orders = await Orders.getAll();
-    const ordersWithItems = await Promise.all(
-      orders.map(async (order) => {
-        const full = await Orders.getById(order.id);
-        return full;
-      }),
-    );
-    res.render("admin/orders", { orders: ordersWithItems });
-  } catch (err) {
-    console.error(err);
-    res.render("admin/orders", {
-      orders: [],
-      error: "Failed to load orders",
-    });
+router.post("/products/:id/edit", canManage, upload.single("image"), async (req, res) => {
+  const existing = await Product.getById(req.params.id);
+  if (!existing) return res.redirect("/admin");
+  const product = readProduct(req.body);
+  if (!product) {
+    return res.status(400).render("admin/product-form", { product: existing, error: WRONG });
   }
+  await Product.update(existing.id, { ...product, image: imageOf(req) ?? existing.image });
+  res.redirect("/admin");
 });
 
-router.post("/admin/orders/:id/status", async (req, res) => {
-  try {
-    const { status } = req.body;
-    await Orders.update(req.params.id, status);
-    res.redirect("/admin/orders");
-  } catch (err) {
-    console.error(err);
-    res.redirect("/admin/orders");
-  }
+router.post("/products/:id/delete", canManage, async (req, res) => {
+  await Product.remove(req.params.id);
+  res.redirect("/admin");
+});
+
+/* Orders */
+
+const HIDDEN = "hidden in the demo";
+
+router.get("/orders", async (req, res) => {
+  const orders = await Orders.getAll();
+  // The demo account is public, so it never receives customers' details.
+  const shown = res.locals.canManage
+    ? orders
+    : orders.map((order) => ({
+        ...order,
+        first_name: "Customer",
+        last_name: String(order.id),
+        email: HIDDEN,
+        phone: HIDDEN,
+        address: HIDDEN,
+      }));
+  res.render("admin/orders", { orders: shown });
+});
+
+router.post("/orders/:id/status", canManage, async (req, res) => {
+  const { status } = req.body;
+  if (Orders.STATUSES.includes(status)) await Orders.setStatus(req.params.id, status);
+  res.redirect("/admin/orders");
 });
 
 export default router;

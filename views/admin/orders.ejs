@@ -83,7 +83,9 @@
   <body>
     <div class="admin-nav">
       <a href="/">Home</a>
+      <% if (canManage) { %>
       <a href="/admin/products/create">Add Product</a>
+      <% } %>
       <a href="/admin/orders">Orders</a>
     </div>
     <table border="1">
@@ -117,6 +119,7 @@
           <td><%= new Date(order.created_at).toLocaleDateString() %></td>
           <td>
             <button onclick="toggleDetail(<%=order.id %>)">view</button>
+            <% if (canManage) { %>
             <form action="/admin/orders/<%=order.id%>/status" method="POST">
               <% if(order.status === 'pending'){%>
               <input type="hidden" name="status" value="completed" />
@@ -126,6 +129,7 @@
               <button type="submit">mark pending</button>
               <%}%>
             </form>
+            <% } %>
           </td>
         </tr>
         <tr>

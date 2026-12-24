@@ -1,72 +1,46 @@
 import express from "express";
-
+import { orderLimit } from "../middleware/security.middleware.js";
 import * as Orders from "../models/order.model.js";
 
 const router = express.Router();
+const FIELDS = ["first_name", "last_name", "email", "phone", "address"];
 
-router.get("/", async (req, res) => {
-  res.render("index");
-});
+router.get("/", (req, res) => res.render("index"));
+router.get("/favourite", (req, res) => res.render("favourite"));
+router.get("/basket", (req, res) => res.render("basket"));
+router.get("/checkout", (req, res) => res.render("checkout", { error: null }));
 
-router.get("/", async (req, res) => {
-  res.render("index");
-});
-
-router.get("/favourite", async (req, res) => {
-  res.render("favourite");
-});
-
-router.get("/basket", async (req, res) => {
-  res.render("basket");
-});
-
-router.get("/checkout", async (req, res) => {
-  res.render("checkout", { error: null });
-});
-
-router.post("/orders", async (req, res) => {
+/** The product ids and quantities of a cart, or null when it makes no sense. */
+function readCart(text) {
+  let cart;
   try {
-    const { email, first_name, last_name, address, phone, total, cart } =
-      req.body;
-    if (!first_name || !last_name || !address || !phone || !email) {
-      return res.render("checkout", { error: "all fields are required" });
-    }
-    let cartItems = [];
-
-    try {
-      cartItems = JSON.parse(cart);
-    } catch {
-      return res.render("checkout", { error: "invalid cart data" });
-    }
-
-    if (!cartItems.length) {
-      return res.render("checkout", { error: "cart is empty" });
-    }
-
-    const items = cartItems.map((item) => ({
-      product_id: item.id,
-      title: item.title,
-      price: item.price,
-      quantitity: item.quantitity,
-      image: item.image,
-    }));
-
-    const orderId = await Orders.create(
-      {
-        first_name,
-        last_name,
-        address,
-        phone,
-        email,
-        total: parseFloat(total),
-      },
-      items,
-    );
-    res.render("order-success", { orderId });
-  } catch (error) {
-    console.log(error);
-    res.render("checkout", { error: "something went wrong" });
+    cart = JSON.parse(text);
+  } catch {
+    return null;
   }
+  if (!Array.isArray(cart) || cart.length > 50) return null;
+  const items = cart.map((item) => ({ id: Number(item?.id), quantity: Number(item?.quantity) }));
+  const valid = items.every(
+    ({ id, quantity }) =>
+      Number.isInteger(id) && Number.isInteger(quantity) && quantity >= 1 && quantity <= 20,
+  );
+  return valid ? items : null;
+}
+
+router.post("/orders", orderLimit, async (req, res) => {
+  const fail = (error) => res.status(400).render("checkout", { error });
+  const customer = Object.fromEntries(
+    FIELDS.map((field) => [field, String(req.body[field] ?? "").trim().slice(0, 200)]),
+  );
+  if (FIELDS.some((field) => !customer[field])) return fail("all fields are required");
+
+  const cart = readCart(req.body.cart);
+  if (!cart) return fail("invalid cart data");
+  if (!cart.length) return fail("cart is empty");
+
+  const { id, error } = await Orders.create(customer, cart);
+  if (error) return fail(error);
+  res.render("order-success", { orderId: id });
 });
 
 export default router;

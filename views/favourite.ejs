@@ -213,7 +213,7 @@
         <a class="Catalog" href="/products">Catalog</a>
         <a href="/#reviews">Reviews</a>
         <a href="/#contact">Contact Us</a>
-        <% if (user && user.role === "superadmin") { %>
+        <% if (canSeeAdmin) { %>
         <a class="dashboard" href="/admin">Dashboard</a>
         <% } %>
       </div>
@@ -279,8 +279,8 @@
           card.id = "fav-card-" + product.id;
           card.innerHTML = `
             <a href="/products/${product.id}">
-                    <img src="${product.image}" alt="" width="150px">
-                    <h2>${product.title}</h2>
+                    <img src="${escapeHtml(product.image)}" alt="" width="150px">
+                    <h2>${escapeHtml(product.title)}</h2>
                     
                     <span>£${product.price}</span>
                     <div>
@@ -290,7 +290,7 @@
 
 
                             <button class="basket-btn"
-                            onclick="addToCart(${product.id},${encodeURIComponent(product.title)},${product.price},${encodeURIComponent(product.image)})"
+                            onclick="addToCart(event, ${product.id})"
                             >
                                 <img src="/images/cart.svg" alt="">
                             </button>
@@ -299,7 +299,7 @@
 
                             <button 
                             class="heart-btn" 
-                            onclick="removeFromFav(${product.id})"
+                            onclick="removeFromFav(event, ${product.id})"
                             >
                             <img class="heart-off" src="/images/heartOff.svg" alt="">
                             </button>
@@ -310,18 +310,17 @@
           grid.appendChild(card);
         });
       }
-      function removeFromFav(productId) {
+      // The card is a link, so its buttons must not open the product.
+      function removeFromFav(event, productId) {
+        event.preventDefault();
         Storage.removeFromFav(productId);
         renderFav();
       }
-      function addToCart(id, title, price, image) {
-        const product = {
-          id,
-          price,
-          title: decodeURIComponent(title),
-          image: decodeURIComponent(image),
-        };
-        Storage.addToCart(product);
+      function addToCart(event, productId) {
+        event.preventDefault();
+        const product = Storage.getFav().find((item) => item.id === productId);
+        if (product) Storage.addToCart(product);
+        event.currentTarget.style.backgroundColor = "#d5f2dc";
       }
       document.addEventListener("DOMContentLoaded", renderFav);
     </script>

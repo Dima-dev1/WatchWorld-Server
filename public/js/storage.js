@@ -1,3 +1,7 @@
+/** Makes text safe to put inside HTML. */
+const escapeHtml = (text) =>
+    String(text).replace(/[&<>"']/g, (character) => `&#${character.charCodeAt(0)};`)
+
 const Storage = {
     CART_KEY: "WatchCart",
     FAV_KEY: "WatchFav",

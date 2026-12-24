@@ -1,11 +1,13 @@
 {
   "name": "watchworld-server",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Watch store with a catalogue, basket, checkout and an admin panel with roles",
+  "main": "app.js",
   "type": "module",
   "scripts": {
-    "dev": "nodemon app.js"
+    "start": "node app.js",
+    "dev": "nodemon app.js",
+    "test": "node --test"
   },
   "keywords": [],
   "author": "",
@@ -14,13 +16,22 @@
     "bcrypt": "^6.0.0",
     "ejs": "^3.1.10",
     "express": "^5.2.1",
+    "express-rate-limit": "^8.7.6",
     "express-session": "^1.18.2",
+    "helmet": "^8.3.1",
     "multer": "^2.0.2",
-    "nodemon": "^3.1.11",
-    "sqlite3": "^5.1.7"
+    "sqlite3": "^6.0.1"
   },
   "devDependencies": {
+    "nodemon": "^3.1.14",
     "prettier": "^3.8.1",
     "prettier-plugin-ejs": "^1.0.3"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "overrides": {
+    "tar": "^8.2.0"
   }
 }

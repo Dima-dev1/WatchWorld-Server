@@ -1,32 +1,30 @@
-import express from 'express'
+import express from "express";
+import * as Product from "../models/product.model.js";
 
-import * as Product from '../models/product.model.js'
+const router = express.Router();
 
-const router = express.Router()
+/** A positive number from the address bar, or `fallback`. */
+const positive = (value, fallback) => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : fallback;
+};
 
-router.get('/products/:id', async (req, res) => {
-  const product = await Product.getById(req.params.id)
-  res.render('products/detail', { product })
-})
-
-router.get('/products', async (req, res) => {
-  const {search,minPrice,maxPrice,page} = req.query
+router.get("/products", async (req, res) => {
+  const { search, minPrice, maxPrice, page } = req.query;
   const result = await Product.getFiltered({
-    search: search || "",
-    minPrice: minPrice ? parseFloat(minPrice) : null,
-    maxPrice: maxPrice ? parseFloat(maxPrice) : null,
-    page: page ? parseInt(page) : 1,
-    limit: 8
-  })
-  res.render('products/list', {
-    products: result.products,
-    total: result.total,
-    page: result.page,
-    search: result.search,
-    minPrice: result.minPrice,
-    maxPrice: result.maxPrice,
-    totalPages: result.totalPages
-  })
-})
+    search: typeof search === "string" ? search.slice(0, 100) : "",
+    minPrice: positive(minPrice, null),
+    maxPrice: positive(maxPrice, null),
+    page: Math.floor(positive(page, 1)) || 1,
+    limit: 8,
+  });
+  res.render("products/list", result);
+});
 
-export default router
+router.get("/products/:id", async (req, res, next) => {
+  const product = await Product.getById(req.params.id);
+  if (!product) return next();
+  res.render("products/detail", { product });
+});
+
+export default router;

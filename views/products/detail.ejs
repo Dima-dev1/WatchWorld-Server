@@ -143,14 +143,6 @@
     </style>
   </head>
   <body>
-    <% 
-      const formatCharacteristics = (str) => {
-        return str.split(",").map((item) => {
-          const [key, ...rest] = item.split(":");
-          return `<strong>${key.trim()}:</strong> ${rest.join(":").trim()}`;
-        }).join("<br />");
-      };
-    %>
 
     <div class="product-detail-container">
       <img
@@ -192,7 +184,10 @@
         </div>
 
         <p class="product-characteristics" title="<%=product.characteristics%>">
-          <%- formatCharacteristics(product.characteristics) %>
+          <% (product.characteristics || "").split(",").filter((item) => item.trim()).forEach((item) => { %>
+          <% const [key, ...rest] = item.split(":"); %>
+          <strong><%= key.trim() %>:</strong> <%= rest.join(":").trim() %><br />
+          <% }) %>
         </p>
 
         <p class="product-description" title="<%=product.description%>">
