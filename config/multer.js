@@ -1,42 +1,42 @@
-import { randomUUID } from "crypto";
-import { unlink } from "fs/promises";
-import path from "path";
-import { fileURLToPath } from "url";
-import multer from "multer";
+import multer from 'multer'
+import path from 'path'
+import { randomUUID } from 'crypto'
+import { unlink } from 'fs/promises'
+import { fileURLToPath } from 'url'
 
-// The type decides the extension, so an upload can never be saved as a web page.
-const TYPES = {
-  "image/avif": ".avif",
-  "image/jpeg": ".jpg",
-  "image/png": ".png",
-  "image/webp": ".webp",
-};
+const uploadsDir = fileURLToPath(new URL('../public/uploads/products', import.meta.url))
 
-const DIR = fileURLToPath(new URL("../public/uploads/products/", import.meta.url));
-// Only names made below: the seed images never match, so they are never deleted.
-const UPLOADED = /^\/uploads\/products\/(new-[0-9a-f-]+\.(?:avif|jpg|png|webp))$/;
-
-/** Deletes an uploaded image. A failure is only logged: the change itself is already saved. */
-export const removeUpload = async (image) => {
-  const name = UPLOADED.exec(image ?? "")?.[1];
-  if (!name) return;
-  await unlink(path.join(DIR, name)).catch((err) => {
-    if (err.code !== "ENOENT") console.error(err);
-  });
-};
+// the extension comes from the type, so a file can never be saved as a web page
+const extensions = {
+    "image/avif": ".avif",
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/webp": ".webp"
+}
 
 const storage = multer.diskStorage({
-  destination: DIR,
-  filename: (req, file, cb) => cb(null, `new-${randomUUID()}${TYPES[file.mimetype]}`),
-});
+    destination: uploadsDir,
+    filename: (req, file, cb) => {
+        cb(null, "new-" + randomUUID() + extensions[file.mimetype])
+    }
+})
 
-export default multer({
-  storage,
-  limits: { fileSize: 3 * 1024 * 1024, files: 1 },
-  fileFilter: (req, file, cb) => {
-    const allowed = Object.hasOwn(TYPES, file.mimetype);
-    // The route shows the form error.
-    if (!allowed) req.refusedFile = true;
-    cb(null, allowed);
-  },
-});
+const fileFilter = (req, file, cb) => {
+    const isAllowed = Object.hasOwn(extensions, file.mimetype)
+    if (!isAllowed) req.refusedFile = true
+    cb(null, isAllowed)
+}
+
+// deletes an uploaded image, never the original shop images (their names have no "new-")
+export const removeUpload = async (image) => {
+    const name = path.basename(image)
+    if (!/^new-[0-9a-f-]+\.(avif|jpg|png|webp)$/.test(name)) return
+    try {
+        await unlink(path.join(uploadsDir, name))
+    } catch (err) {
+        if (err.code !== "ENOENT") console.error(err)
+    }
+}
+
+const upload = multer({ storage, fileFilter, limits: { fileSize: 3 * 1024 * 1024, files: 1 } })
+export default upload

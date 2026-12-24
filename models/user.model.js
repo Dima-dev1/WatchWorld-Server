@@ -1,25 +1,51 @@
-import bcrypt from "bcrypt";
-import { get, run } from "../db/database.js";
+import db from '../db/database.js'
+import bcrypt from 'bcrypt'
 
-export const create = async ({ email, password, role = "user" }) => {
-  const hash = await bcrypt.hash(password, 10);
-  const { id } = await run("INSERT INTO users (email, password, role) VALUES (?, ?, ?)", [
-    email.toLowerCase(),
-    hash,
-    role,
-  ]);
-  return id;
-};
+export const create = async(data) => {
+    const { email, password, role = "user" } = data
+    const hashedPassword = await bcrypt.hash(password, 10)
+    return new Promise((resolve, reject) => {
+    db.run(
+      'INSERT INTO users (email, password, role) VALUES (?, ?, ?)',
+      [email.toLowerCase(), hashedPassword, role],
+      function (err) {
+        if (err) return reject(err)
+        resolve(this.lastID)
+      }
+    )
+  })
+}
 
-const NOBODY = bcrypt.hashSync("no account has this password", 10);
+// used when there is no such user, so the response time does not show which emails exist
+const fakeHash = bcrypt.hashSync("no account has this password", 10)
 
-/** Takes as long for an unknown account, so the time does not show which emails exist. */
 export const verifyPassword = async (password, user) => {
-  const matches = await bcrypt.compare(password, user?.password ?? NOBODY);
-  return Boolean(user) && matches;
-};
+    const isValid = await bcrypt.compare(password, user ? user.password : fakeHash)
+    return Boolean(user) && isValid
+}
 
-export const findByID = (id) => get("SELECT * FROM users WHERE id = ?", [id]);
+export const findByID = (id) => {
+    return new Promise((resolve, reject) => {
+    db.get(
+      'SELECT * FROM users WHERE id = ?',
+      [id],
+      (err, row) => {
+        if (err) return reject(err)
+        resolve(row)
+      }
+    )
+  })
+}
 
-export const findByEmail = (email) =>
-  get("SELECT * FROM users WHERE email = ?", [email.toLowerCase()]);
+export const findByEmail = (email) => {
+    return new Promise((resolve, reject) => {
+    db.get(
+      'SELECT * FROM users WHERE email = ?',
+      [email.toLowerCase()],
+      (err, row) => {
+        if (err) return reject(err)
+        resolve(row)
+      }
+    )
+  })
+}
