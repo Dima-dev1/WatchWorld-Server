@@ -53,7 +53,7 @@ router.post("/login", authLimit, async (req, res, next) => {
   logIn(req, res, next, user.id);
 });
 
-router.get("/logout", (req, res, next) => {
+router.post("/logout", (req, res, next) => {
   req.session.destroy((err) => (err ? next(err) : res.redirect("/login")));
 });
 

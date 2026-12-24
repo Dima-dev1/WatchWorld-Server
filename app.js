@@ -24,6 +24,11 @@ app.set("views", path.join(__dirname, "views"));
 app.use(headers);
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.urlencoded({ extended: false, limit: "50kb" }));
+// Express 5 leaves the body undefined when a request has none.
+app.use((req, res, next) => {
+  req.body ??= {};
+  next();
+});
 app.use(
   session({
     name: "watchworld",

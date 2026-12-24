@@ -15,7 +15,7 @@ router.get("/products", async (req, res) => {
     search: typeof search === "string" ? search.slice(0, 100) : "",
     minPrice: positive(minPrice, null),
     maxPrice: positive(maxPrice, null),
-    page: Math.floor(positive(page, 1)) || 1,
+    page: Math.min(Math.floor(positive(page, 1)) || 1, 10000),
     limit: 8,
   });
   res.render("products/list", result);

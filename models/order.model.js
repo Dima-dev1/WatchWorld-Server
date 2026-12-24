@@ -37,7 +37,7 @@ export const getById = async (id) => {
 };
 
 export const getAll = async () => {
-  const orders = await all("SELECT id FROM orders ORDER BY created_at DESC, id DESC");
+  const orders = await all("SELECT id FROM orders ORDER BY created_at DESC, id DESC LIMIT 100");
   return Promise.all(orders.map(({ id }) => getById(id)));
 };
 

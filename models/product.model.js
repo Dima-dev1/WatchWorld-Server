@@ -20,6 +20,15 @@ export const update = (id, { title, description, price, image, characteristics }
 
 export const remove = (id) => run("DELETE FROM products WHERE id = ?", [id]);
 
+/** True while a product or a saved order still shows the image. */
+export const isImageUsed = async (image) =>
+  Boolean(
+    await get(
+      "SELECT 1 FROM products WHERE image = ? UNION ALL SELECT 1 FROM order_items WHERE image = ?",
+      [image, image],
+    ),
+  );
+
 export const getFiltered = async ({ search, minPrice, maxPrice, page, limit }) => {
   let where = "WHERE 1 = 1";
   const params = [];

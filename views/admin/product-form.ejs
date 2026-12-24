@@ -25,7 +25,7 @@
     <form action="<%= product ? `/admin/products/${product.id}/edit`: '/admin/products/create' %>" method="POST" enctype="multipart/form-data">
         <input type="text" placeholder="Title" name="title" required value="<%= product ? product.title : ''%>">
         <textarea name="description" placeholder="Description"><%= product ? product.description : '' %></textarea>
-        <input type="number" name="price" placeholder="Price" required value="<%= product ? product.price : '' %>">
+        <input type="number" name="price" placeholder="Price" step="0.01" min="0.01" required value="<%= product ? product.price : '' %>">
         <textarea name="characteristics" placeholder="Brand: BOSS,Water Resistant: 200m,Movement: Automatic,Dial Colour: Green,Case Material: Stainless Steel, Bracelet/Strap Material: Leather, Diameter: 39.5mm"><%= product ? product.characteristics : '' %></textarea>
         <input type="file" name="image" accept="image/*">
         <% if (product && product.image){%> 

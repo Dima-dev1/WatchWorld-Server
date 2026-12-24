@@ -1,5 +1,5 @@
 import express from "express";
-import upload from "../config/multer.js";
+import upload, { removeUpload } from "../config/multer.js";
 import { canManage, canViewAdmin } from "../middleware/auth.middleware.js";
 import * as Orders from "../models/order.model.js";
 import * as Product from "../models/product.model.js";
@@ -26,6 +26,10 @@ function readProduct({ title, description, characteristics, price }) {
 }
 
 const imageOf = (req) => (req.file ? `/uploads/products/${req.file.filename}` : null);
+/** Deletes an uploaded image that nothing shows any more. */
+const discard = async (image) => {
+  if (image && !(await Product.isImageUsed(image))) await removeUpload(image);
+};
 const WRONG = "Enter a title and a price above 0. Images can be AVIF, JPEG, PNG or WebP, up to 3 MB.";
 
 router.get("/products/create", canManage, (req, res) => {
@@ -34,7 +38,8 @@ router.get("/products/create", canManage, (req, res) => {
 
 router.post("/products/create", canManage, upload.single("image"), async (req, res) => {
   const product = readProduct(req.body);
-  if (!product) {
+  if (!product || req.refusedFile) {
+    await discard(imageOf(req));
     return res.status(400).render("admin/product-form", { product: null, error: WRONG });
   }
   await Product.create({ ...product, image: imageOf(req) });
@@ -49,17 +54,24 @@ router.get("/products/:id/edit", canManage, async (req, res) => {
 
 router.post("/products/:id/edit", canManage, upload.single("image"), async (req, res) => {
   const existing = await Product.getById(req.params.id);
-  if (!existing) return res.redirect("/admin");
+  if (!existing) {
+    await discard(imageOf(req));
+    return res.redirect("/admin");
+  }
   const product = readProduct(req.body);
-  if (!product) {
+  if (!product || req.refusedFile) {
+    await discard(imageOf(req));
     return res.status(400).render("admin/product-form", { product: existing, error: WRONG });
   }
   await Product.update(existing.id, { ...product, image: imageOf(req) ?? existing.image });
+  if (imageOf(req)) await discard(existing.image);
   res.redirect("/admin");
 });
 
 router.post("/products/:id/delete", canManage, async (req, res) => {
+  const existing = await Product.getById(req.params.id);
   await Product.remove(req.params.id);
+  await discard(existing?.image);
   res.redirect("/admin");
 });
 

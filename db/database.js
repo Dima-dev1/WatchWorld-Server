@@ -90,6 +90,10 @@ export async function prepare() {
   }
 
   if (env.adminEmail && env.adminPassword) {
+    // There is one configured super admin: an earlier ADMIN_EMAIL loses the role.
+    await run("UPDATE users SET role = 'user' WHERE role = 'superadmin' AND email != ?", [
+      env.adminEmail.toLowerCase(),
+    ]);
     await addUser(env.adminEmail, env.adminPassword, "superadmin");
   }
   if (env.demoAdmin) await addUser(DEMO.email, DEMO.password, "demo");

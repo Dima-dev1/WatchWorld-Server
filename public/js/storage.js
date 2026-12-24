@@ -5,15 +5,19 @@ const escapeHtml = (text) =>
 const Storage = {
     CART_KEY: "WatchCart",
     FAV_KEY: "WatchFav",
+    MAX_QUANTITY: 20, // the server refuses more
     getCart() {
         const cart = localStorage.getItem(this.CART_KEY)
-        return cart ? JSON.parse(cart) : []
+        return (cart ? JSON.parse(cart) : []).map((item) => ({
+            ...item,
+            quantity: Math.min(item.quantity, this.MAX_QUANTITY),
+        }))
     },
     addToCart(product) {
         const cart = this.getCart()
         const exisitingIndex = cart.findIndex((item) => item.id === product.id)
         if (exisitingIndex > -1) {
-            cart[exisitingIndex].quantity += 1
+            cart[exisitingIndex].quantity = Math.min(cart[exisitingIndex].quantity + 1, this.MAX_QUANTITY)
         } else {
             cart.push({...product,quantity:1})
         }
@@ -48,7 +52,7 @@ const Storage = {
             if (quantity <= 0) {
                 this.removeFromCart(productId)
             }
-            item.quantity = quantity
+            item.quantity = Math.min(quantity, this.MAX_QUANTITY)
             localStorage.setItem(this.CART_KEY, JSON.stringify(cart))
         }
         return cart
