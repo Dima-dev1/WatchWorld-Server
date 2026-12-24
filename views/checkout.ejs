@@ -185,7 +185,7 @@
         <a class="Catalog" href="/products">Catalog</a>
         <a href="/#reviews">Reviews</a>
         <a href="/#contact">Contact Us</a>
-        <% if (user && user.role === "superadmin") { %>
+        <% if (canSeeAdmin) { %>
         <a class="dashboard" href="/admin">Dashboard</a>
         <% } %>
       </div>
@@ -201,7 +201,7 @@
           >Hello,
           <%= user.email %></span
         >
-        <form action="/logout" method="GET">
+        <form action="/logout" method="POST">
           <button type="submit">logout</button>
         </form>
         <% } else { %>
@@ -241,9 +241,9 @@
 
           summaryItems += `<div class="summary-item">
               <div class="summary-item-info">
-                <img src="${item.image}" alt="">
+                <img src="${escapeHtml(item.image)}" alt="">
                 <div>
-                  <div><strong>${item.title}</strong></div>
+                  <div><strong>${escapeHtml(item.title)}</strong></div>
                   <div>x${item.quantity}</div>
                 </div>
               </div>
@@ -266,7 +266,6 @@
           <input type="text" id="address" name="address" required placeholder="Address">
 
           <input type="hidden" id="cart" name="cart" value="">
-          <input type="hidden" id="total" name="total" value="${total.toFixed(2)}">
 
           <button type="submit">Submit Order</button>
         </form>

@@ -16,6 +16,10 @@ management, protected by **role-based access control**.
 
 ### 🔗 Live demo
 **https://watch-world-pykp.onrender.com**
+
+To see the admin panel, open the [login page](https://watch-world-pykp.onrender.com/login) and press
+**Try the demo admin**. It can look at everything and change nothing.
+
 *(hosted on Render's free tier — the first load may take ~30s while the server wakes)*
 
 ---
@@ -44,12 +48,15 @@ http://localhost:3000
 
 ---
 
-## Test Accounts
+## Accounts
 
-| Role               | Email                | Password |
-| ------------------ | -------------------- | -------- |
-| Admin (superadmin) | admin@watchworld.com | admin123 |
-| Standard user      | dima@gmail.com       | dima123  |
+| Role | How to get it | What it can do |
+| ---- | ------------- | -------------- |
+| Customer | Register on the site | Shop |
+| Demo admin | **Try the demo admin** on the login page | Look at the admin panel, change nothing, customers' details hidden |
+| Super admin | Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` before the start | Everything |
+
+The settings are listed in [`.env.example`](.env.example). For local work, copy it to `.env`.
 
 ---
 
@@ -64,8 +71,11 @@ http://localhost:3000
 **Accounts & security**
 - Registration and login with **bcrypt-hashed passwords** (never stored in plain text)
 - **Session-based authentication** (express-session)
-- **Role-based access control** (customer / admin / super-admin) enforced by custom middleware
+- **Role-based access control** (customer / demo admin / super admin) enforced by custom middleware
 - All database queries use **parameterised SQL** to prevent SQL injection
+- **Prices come from the database**, never from the browser
+- Limited login attempts, protection against forms from other websites, and safe session cookies
+- Uploads accept only images up to 3 MB
 
 **Admin panel**
 - Create, edit and delete products, including **image upload** (Multer)
@@ -78,7 +88,19 @@ http://localhost:3000
 | Server | Node.js, Express |
 | Views | EJS (server-side rendering) |
 | Database | SQLite (`sqlite3`), 4 related tables |
-| Auth & security | bcrypt, express-session, role-based middleware, parameterised SQL |
+| Auth & security | bcrypt, express-session, Helmet, express-rate-limit, role-based middleware, parameterised SQL |
 | Uploads | Multer (product images) |
 | Client | HTML5, CSS3, JavaScript, `localStorage` |
+| Tests | Node.js test runner, GitHub Actions |
 | Tooling / hosting | npm, nodemon, Prettier, Render |
+
+## Tests
+
+```
+npm test
+```
+
+## Known limits
+
+- The free hosting plan resets the disk on every deploy, so orders and new accounts do not last
+- There is no real payment

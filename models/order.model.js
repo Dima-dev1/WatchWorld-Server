@@ -1,5 +1,7 @@
 import db from "../db/database.js";
 
+export const STATUSES = ["pending", "completed"];
+
 export const create = (orderData, items) => {
   const { first_name, email, last_name, address, phone, total } = orderData;
 
@@ -34,10 +36,14 @@ export const create = (orderData, items) => {
 
 export const getAll = () => {
   return new Promise((resolve, reject) => {
-    db.all("SELECT * FROM orders ORDER BY created_at DESC", [], (err, rows) => {
-      if (err) return reject(err);
-      resolve(rows);
-    });
+    db.all(
+      "SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT 100",
+      [],
+      (err, rows) => {
+        if (err) return reject(err);
+        resolve(rows);
+      },
+    );
   });
 };
 

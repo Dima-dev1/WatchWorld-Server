@@ -1,78 +1,84 @@
 import express from 'express'
 
+import { DEMO, env } from '../config/env.js'
+import { authLimit } from '../middleware/security.middleware.js'
 import * as User from '../models/user.model.js'
 
 const router = express.Router()
 
+const demo = env.demoAdmin ? DEMO : null
+
+// a new session id on every login, so an old one cannot be reused
+const logIn = (req, res, next, userId) => {
+    req.session.regenerate((err) => {
+        if (err) return next(err)
+        req.session.user = { id: userId }
+        req.session.save((err) => {
+            if (err) return next(err)
+            res.redirect("/")
+        })
+    })
+}
 
 router.get('/registration', async (req, res) => {
-    if (req.session && req.session.user) {
+    if (req.user) {
         return res.redirect("/")
     } 
     res.render("auth/registration",{error:null})
 })
 
-router.post('/registration', async (req, res) => {
-    const { email, password } = req.body
-    if (!email || !password) {
-        return res.render("auth/registration",{error: "enter all fields"}) 
+router.post('/registration', authLimit, async (req, res, next) => {
+    const email = String(req.body.email || "").trim()
+    const password = String(req.body.password || "")
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).render("auth/registration",{error: "Enter a valid email"})
+    }
+    // bcrypt only reads the first 72 bytes
+    if (password.length < 8 || Buffer.byteLength(password) > 72) {
+        return res.status(400).render("auth/registration",{error: "The password must be 8 to 72 characters long"})
     }
     try { 
         const existingUser = await User.findByEmail(email)
         if (existingUser) {
-            return res.render("auth/registration",{error: "This user has an account"}) 
+            return res.status(400).render("auth/registration",{error: "This user has an account"}) 
         }
         const userId = await User.create({ email, password })
-        const user = await User.findByID(userId)
-        console.log(user)
-        req.session.user = {
-            id: user.id,
-            email: user.email,
-            role: user.role
-        }
-        res.redirect("/")
+        logIn(req, res, next, userId)
     } catch (err) {
         console.error(err)
-        res.render("auth/registration", { error: "something went wrong" })
+        res.status(500).render("auth/registration", { error: "something went wrong" })
     }
 })
 
 router.get('/login', async (req, res) => {
-    if (req.session && req.session.user) {
+    if (req.user) {
         return res.redirect("/")
     } 
-    res.render("auth/login",{error:null})
+    res.render("auth/login",{error:null, demo})
 })
 
-router.post('/login', async (req, res) => {
-    const { email, password } = req.body
+router.post('/login', authLimit, async (req, res, next) => {
+    const email = String(req.body.email || "").trim()
+    const password = String(req.body.password || "")
     if (!email || !password) {
-        return res.render("auth/registration",{error: "enter all fields"}) 
+        return res.status(401).render("auth/login",{error: "enter all fields", demo})
     }
     try {
         const user = await User.findByEmail(email)
-        if (!user) {
-            return res.render("auth/login",{error: "Invalid email or password"}) 
-        }
-        const isValidPassword = await User.verifyPassword(password, user.password)
+        const isValidPassword = await User.verifyPassword(password, user)
         if (!isValidPassword) {
-            return res.render("auth/login",{error: "Invalid email or password"}) 
+            return res.status(401).render("auth/login",{error: "Invalid email or password", demo}) 
         }
-        req.session.user = {
-            id: user.id,
-            email: user.email,
-            role: user.role
-        }
-        res.redirect("/")
+        logIn(req, res, next, user.id)
     }
     catch (err) {
         console.error(err)
-        res.render("auth/login", { error: "something went wrong" })
+        res.status(500).render("auth/login", { error: "something went wrong", demo })
     }
 })
 
 
-router.get('/logout', async (req, res) => {
+router.post('/logout', async (req, res) => {
     req.session.destroy((err) => {
         if (err) {
             console.error(err)

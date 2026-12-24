@@ -57,6 +57,20 @@ export const remove = (id) => {
   });
 };
 
+// true if a product or a saved order still shows the image
+export const isImageUsed = (image) => {
+  return new Promise((resolve, reject) => {
+    db.get(
+      "SELECT 1 FROM products WHERE image = ? UNION ALL SELECT 1 FROM order_items WHERE image = ?",
+      [image, image],
+      (err, row) => {
+        if (err) return reject(err);
+        resolve(Boolean(row));
+      },
+    );
+  });
+};
+
 export const getFiltered = ({ search, minPrice, maxPrice, page, limit }) => {
   return new Promise((resolve, reject) => {
     let query = "SELECT * FROM products WHERE 1=1";

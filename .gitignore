@@ -137,3 +137,9 @@ dist
 # Vite logs files
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# WatchWorld
+.DS_Store
+data/
+*.sqlite
+public/uploads/products/new-*

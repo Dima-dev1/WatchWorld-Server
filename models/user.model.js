@@ -7,7 +7,7 @@ export const create = async(data) => {
     return new Promise((resolve, reject) => {
     db.run(
       'INSERT INTO users (email, password, role) VALUES (?, ?, ?)',
-      [email, hashedPassword, role],
+      [email.toLowerCase(), hashedPassword, role],
       function (err) {
         if (err) return reject(err)
         resolve(this.lastID)
@@ -16,8 +16,12 @@ export const create = async(data) => {
   })
 }
 
-export const verifyPassword = async (password, hashedPassword) => {
-    return bcrypt.compare(password, hashedPassword)
+// used when there is no such user, so the response time does not show which emails exist
+const fakeHash = bcrypt.hashSync("no account has this password", 10)
+
+export const verifyPassword = async (password, user) => {
+    const isValid = await bcrypt.compare(password, user ? user.password : fakeHash)
+    return Boolean(user) && isValid
 }
 
 export const findByID = (id) => {
@@ -37,7 +41,7 @@ export const findByEmail = (email) => {
     return new Promise((resolve, reject) => {
     db.get(
       'SELECT * FROM users WHERE email = ?',
-      [email],
+      [email.toLowerCase()],
       (err, row) => {
         if (err) return reject(err)
         resolve(row)

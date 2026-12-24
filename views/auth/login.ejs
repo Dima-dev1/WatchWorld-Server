@@ -107,6 +107,14 @@
         <button class="button" type="submit">Sign In</button>
       </form>
 
+      <% if (demo) { %>
+      <form action="/login" method="POST" class="form">
+        <input type="hidden" name="email" value="<%= demo.email %>" />
+        <input type="hidden" name="password" value="<%= demo.password %>" />
+        <button class="button" type="submit">Try the demo admin (view only)</button>
+      </form>
+      <% } %>
+
       <p style="margin-top: 24px">
         <a href="/registration">Sign up</a> you dont have an account
       </p>
