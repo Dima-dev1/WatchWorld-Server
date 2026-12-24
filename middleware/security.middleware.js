@@ -1,4 +1,4 @@
-import { rateLimit } from "express-rate-limit";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import helmet from "helmet";
 
 export const headers = helmet({
@@ -38,6 +38,9 @@ const limit = (max, minutes) =>
     limit: max,
     standardHeaders: "draft-8",
     legacyHeaders: false,
+    // On Render req.ip is one of its own servers. Cloudflare, in front of it, sends the
+    // visitor's address in this header and replaces any value a visitor sends.
+    keyGenerator: (req) => ipKeyGenerator(req.get("cf-connecting-ip") || req.ip),
     handler: (req, res) =>
       res.status(429).render("errors/forbidden", {
         title: "Too many attempts",

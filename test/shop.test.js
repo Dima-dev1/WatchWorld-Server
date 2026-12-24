@@ -275,6 +275,15 @@ test("wrong passwords are refused, and guessing is slowed down", async () => {
   }
 });
 
+test("behind Render the login limit follows the visitor, not the proxy", async () => {
+  const attempt = (address) =>
+    visitor().post("/login", { email: "owner@example.com", password: "wrong" }, { "cf-connecting-ip": address });
+  // Every attempt comes through another proxy: visitor() changes its address.
+  for (let i = 0; i < 20; i += 1) assert.equal((await attempt("198.51.100.7")).status, 401);
+  assert.equal((await attempt("198.51.100.7")).status, 429);
+  assert.equal((await attempt("198.51.100.8")).status, 401);
+});
+
 test("the contact form says that nothing is sent, and checks the fields", async () => {
   const message = { name: "Ann", email: "ann@example.com", phone: "1", message: "Hello" };
   const sent = await visitor().post("/contact", message);
